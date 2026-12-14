@@ -2,8 +2,9 @@ name: Live source check
 
 # Detects layout changes in the official listing pages before users do. Runs weekly and on
 # demand; it is kept out of the main CI so pull requests never depend on a government server.
-# It only reads the listing pages: --dias 0 downloads no SCJN PDF unless one was uploaded
-# today, and the Mexico City bulletin PDF is never downloaded.
+# It only reads the SCJN listing pages: --dias 0 downloads no PDF unless one was uploaded today.
+# The Mexico City bulletin listing answers 403 to GitHub-hosted runners (checked 14-12-2026), so
+# it is not checked here; run `boletin-alertas publicado --fuente cdmx` from your own computer.
 on:
   schedule:
     - cron: "23 15 * * 1" # Mondays 15:23 UTC (09:23 in Mexico City)
@@ -26,5 +27,3 @@ jobs:
           enable-cache: true
       - name: SCJN listing pages parse
         run: uv run --frozen boletin-alertas revisar --fuente scjn --dias 0
-      - name: Mexico City bulletin listing parses
-        run: uv run --frozen boletin-alertas publicado --fuente cdmx

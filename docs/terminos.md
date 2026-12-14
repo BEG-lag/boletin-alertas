@@ -105,6 +105,10 @@ revisarlo a mano. Lo único que hace con esta fuente es leer el listado HTML (un
 avisar que ya salió el boletín del día, con la liga al visor oficial y la lista de expedientes que
 el usuario debe revisar a mano.
 
+El listado responde **403 a las máquinas de GitHub Actions** (prueba del 14-12-2026); desde una
+conexión doméstica responde normal con el mismo `User-Agent`. boletin-alertas no reintenta ni
+rodea ese bloqueo: el aviso de la CDMX se corre desde la computadora del usuario.
+
 Preguntas abiertas, para validar con la autoridad competente:
 
 1. Si el permiso que impide copiar un PDF es una medida tecnológica de protección en el sentido de
@@ -169,5 +173,6 @@ Fuera mientras la consulta pida captcha. Falta revisar sus avisos de privacidad
 - Nunca salta captchas, contraseñas ni permisos de documentos.
 - Se identifica con `User-Agent: boletin-alertas/<versión>` y hace pocas peticiones por corrida.
 - No guarda el texto ni lo republica; los avisos no llevan nombres de las partes.
-- Una prueba semanal en vivo (`.github/workflows/live.yml`) sólo lee los listados, para notar
-  cambios de formato.
+- Si una fuente rechaza la petición (401 o 403), no se reintenta ni se rodea el bloqueo.
+- Una prueba semanal en vivo (`.github/workflows/live.yml`) sólo lee los listados de la SCJN, para
+  notar cambios de formato.

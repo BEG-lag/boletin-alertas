@@ -135,10 +135,18 @@ cite the PDF link and the date it was consulted, as the Court's terms of use req
 
 ## GitHub Actions in your private repository
 
-[plantillas/alertas.yml](plantillas/alertas.yml) runs every weekday at 09:30 Mexico City time:
-it searches the SCJN lists and tells you when the Mexico City bulletin is out. Use it in a
-**private** repository of yours (a fork of a public repo cannot be private: use "Use this
-template" or import it). Your list goes in the `BOLETIN_EXPEDIENTES` secret, not in the code.
+[plantillas/alertas.yml](plantillas/alertas.yml) runs every weekday at 09:30 Mexico City time
+and searches the SCJN lists for your cases. Use it in a **private** repository of yours (a fork of
+a public repo cannot be private: use "Use this template" or import it). Your list goes in the
+`BOLETIN_EXPEDIENTES` secret, not in the code.
+
+The Mexico City bulletin notice **does not work from GitHub Actions**: that server answers 403 to
+GitHub-hosted runners and boletin-alertas respects the block. Run it from your own computer, for
+example with cron (weekdays, 08:00):
+
+```cron
+0 8 * * 1-5 cd ~/boletin-alertas && uv run boletin-alertas publicado --fuente cdmx --expedientes expedientes.toml --estado .boletin-alertas/estado.json --aviso correo
+```
 
 ## Privacy by design
 

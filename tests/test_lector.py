@@ -82,3 +82,21 @@ def test_url_https_con_transporte_simulado(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(lector.httpx, "Client", cliente_simulado)
     assert "1234/2026" in leer_boletin("https://ejemplo.invalid/b.pdf")
     assert agentes == [lector.USER_AGENT]
+
+
+def test_403_no_se_rodea(monkeypatch: pytest.MonkeyPatch) -> None:
+    intentos: list[str] = []
+
+    def responder(request: httpx.Request) -> httpx.Response:
+        intentos.append(str(request.url))
+        return httpx.Response(403)
+
+    cliente_real = httpx.Client
+
+    def cliente_simulado(**kwargs):
+        return cliente_real(transport=httpx.MockTransport(responder), **kwargs)
+
+    monkeypatch.setattr(lector.httpx, "Client", cliente_simulado)
+    with pytest.raises(BoletinNoLegible, match="no reintenta ni rodea bloqueos"):
+        lector.descargar("https://ejemplo.invalid/listado")
+    assert len(intentos) == 1

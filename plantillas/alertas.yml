@@ -8,10 +8,12 @@
 # 4. Opcional, para correo: secretos BOLETIN_SMTP_HOST, BOLETIN_SMTP_PORT, BOLETIN_SMTP_USUARIO,
 #    BOLETIN_SMTP_CLAVE y BOLETIN_CORREO_PARA.
 #
-# Qué hace cada día hábil:
-# - SCJN: busca tus expedientes en las listas oficiales del Pleno subidas en los últimos 7 días.
-# - CDMX: te avisa que salió el Boletín Judicial, con la liga oficial y tu lista para revisar a
-#   mano. No lee el PDF: el tribunal prohíbe extraer su texto (docs/terminos.md).
+# Qué hace cada día hábil: busca tus expedientes en las listas oficiales del Pleno de la SCJN
+# subidas en los últimos 7 días.
+#
+# El aviso del Boletín Judicial de la CDMX (publicado --fuente cdmx) NO va aquí: su servidor
+# responde 403 a las máquinas de GitHub Actions (revisado el 14-12-2026) y boletin-alertas
+# respeta ese bloqueo. Córrelo desde tu computadora (cron o launchd), ver el README.
 #
 # Los avisos sólo llevan número de expediente, órgano, fecha y línea; nunca nombres.
 # El aviso por issue se niega a publicar si el repositorio es público.
@@ -57,10 +59,7 @@ jobs:
         run: |
           avisos=(--aviso issue)
           if [ -n "$BOLETIN_SMTP_HOST" ]; then avisos+=(--aviso correo); fi
-          codigo=0
-          uv run --frozen boletin-alertas revisar --fuente scjn --estado "$ESTADO" "${avisos[@]}" || codigo=$?
-          uv run --frozen boletin-alertas publicado --fuente cdmx --estado "$ESTADO" "${avisos[@]}" || codigo=$?
-          exit $codigo
+          uv run --frozen boletin-alertas revisar --fuente scjn --estado "$ESTADO" "${avisos[@]}"
       - uses: actions/cache/save@v6
         if: always()
         with:

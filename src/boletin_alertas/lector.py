@@ -75,6 +75,13 @@ def descargar(url: str) -> tuple[bytes, str]:
                     raise BoletinNoLegible("el archivo rebasa 200 MB")
                 trozos.append(trozo)
             return b"".join(trozos), r.headers.get("content-type", "")
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code in (401, 403):
+            raise BoletinNoLegible(
+                f"{url} rechazó la petición ({e.response.status_code}); boletin-alertas no "
+                "reintenta ni rodea bloqueos: prueba desde tu propia conexión"
+            ) from e
+        raise BoletinNoLegible(f"no se pudo bajar {url}: {e}") from e
     except httpx.HTTPError as e:
         raise BoletinNoLegible(f"no se pudo bajar {url}: {e}") from e
 

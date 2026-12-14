@@ -136,9 +136,17 @@ de uso.
 ## GitHub Actions en tu repositorio privado
 
 [plantillas/alertas.yml](plantillas/alertas.yml) corre cada día hábil a las 09:30 de la Ciudad
-de México: busca en la SCJN y avisa del Boletín de la CDMX. Úsala en un repositorio **privado**
-tuyo (un fork de un repo público no puede ser privado: usa "Use this template" o impórtalo). La
-lista va como secreto `BOLETIN_EXPEDIENTES`, no en el código.
+de México y busca tus expedientes en la SCJN. Úsala en un repositorio **privado** tuyo (un fork de
+un repo público no puede ser privado: usa "Use this template" o impórtalo). La lista va como
+secreto `BOLETIN_EXPEDIENTES`, no en el código.
+
+El aviso del Boletín de la CDMX **no funciona desde GitHub Actions**: su servidor responde 403 a
+esas máquinas y boletin-alertas respeta el bloqueo. Córrelo desde tu computadora, por ejemplo con
+cron (lunes a viernes, 08:00):
+
+```cron
+0 8 * * 1-5 cd ~/boletin-alertas && uv run boletin-alertas publicado --fuente cdmx --expedientes expedientes.toml --estado .boletin-alertas/estado.json --aviso correo
+```
 
 ## Privacidad por diseño
 
