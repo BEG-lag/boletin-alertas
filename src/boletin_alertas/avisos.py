@@ -15,6 +15,7 @@ from email.message import EmailMessage
 import httpx
 
 from .buscar import Coincidencia
+from .expedientes import Expediente
 from .lector import USER_AGENT
 
 ADVERTENCIA = (
@@ -35,14 +36,46 @@ def _linea(c: Coincidencia, con_alias: bool) -> str:
     return texto
 
 
-def titulo(fecha: str, coincidencias: list[Coincidencia]) -> str:
+def titulo(encabezado: str, coincidencias: list[Coincidencia]) -> str:
     n = len(coincidencias)
-    return f"Boletín {fecha}: {n} coincidencia{'s' if n != 1 else ''}"
+    return f"{encabezado}: {n} coincidencia{'s' if n != 1 else ''}"
 
 
-def cuerpo(fecha: str, coincidencias: list[Coincidencia], *, con_alias: bool) -> str:
-    lineas = [titulo(fecha, coincidencias), ""]
+def cuerpo(
+    encabezado: str,
+    coincidencias: list[Coincidencia],
+    *,
+    con_alias: bool,
+    url: str | None = None,
+    consultado: str | None = None,
+) -> str:
+    lineas = [titulo(encabezado, coincidencias), ""]
     lineas += [_linea(c, con_alias) for c in coincidencias]
+    if url:
+        lineas += ["", f"Documento oficial: {url}"]
+        if consultado:
+            lineas.append(f"Consultado el {consultado}.")
+    lineas += ["", ADVERTENCIA]
+    return "\n".join(lineas)
+
+
+def titulo_publicacion(descripcion: str, fecha: str) -> str:
+    return f"Salió el {descripcion} del {fecha}"
+
+
+def cuerpo_publicacion(
+    descripcion: str, fecha: str, url: str, lista: list[Expediente], *, con_alias: bool
+) -> str:
+    lineas = [titulo_publicacion(descripcion, fecha), "", f"Consúltalo en: {url}", ""]
+    if lista:
+        lineas.append(f"Revisa a mano tus {len(lista)} expedientes:")
+        for exp in lista:
+            linea = f"- {exp.etiqueta()}"
+            if con_alias and exp.alias:
+                linea += f" [{exp.alias}]"
+            lineas.append(linea)
+        lineas.append("")
+    lineas.append("boletin-alertas no lee este boletín: el PDF oficial prohíbe extraer su texto.")
     lineas += ["", ADVERTENCIA]
     return "\n".join(lineas)
 
@@ -54,9 +87,9 @@ def _requerida(nombre: str) -> str:
     return valor
 
 
-def por_correo(
-    fecha: str,
-    coincidencias: list[Coincidencia],
+def enviar_correo(
+    asunto: str,
+    texto: str,
     *,
     smtp_factory: Callable[..., smtplib.SMTP] | None = None,
 ) -> None:
@@ -64,17 +97,17 @@ def por_correo(
     otro = STARTTLS), BOLETIN_SMTP_USUARIO, BOLETIN_SMTP_CLAVE, BOLETIN_CORREO_PARA y,
     opcional, BOLETIN_CORREO_DE."""
     host = _requerida("BOLETIN_SMTP_HOST")
-    puerto = int(os.environ.get("BOLETIN_SMTP_PORT", "465"))
+    puerto = int(os.environ.get("BOLETIN_SMTP_PORT") or "465")
     usuario = _requerida("BOLETIN_SMTP_USUARIO")
     clave = _requerida("BOLETIN_SMTP_CLAVE")
     para = _requerida("BOLETIN_CORREO_PARA")
     de = os.environ.get("BOLETIN_CORREO_DE") or usuario
 
     msg = EmailMessage()
-    msg["Subject"] = titulo(fecha, coincidencias)
+    msg["Subject"] = asunto
     msg["From"] = de
     msg["To"] = para
-    msg.set_content(cuerpo(fecha, coincidencias, con_alias=True))
+    msg.set_content(texto)
 
     contexto = ssl.create_default_context()
     try:
@@ -93,9 +126,9 @@ def por_correo(
         raise AvisoFallido(f"no se pudo mandar el correo: {e}") from e
 
 
-def por_issue(
-    fecha: str,
-    coincidencias: list[Coincidencia],
+def abrir_issue(
+    titulo_issue: str,
+    texto: str,
     *,
     transport: httpx.BaseTransport | None = None,
 ) -> str:
@@ -123,13 +156,7 @@ def por_issue(
                 raise AvisoFallido(
                     f"{repo} es público: boletin-alertas sólo abre issues en repos privados"
                 )
-            r = cliente.post(
-                f"/repos/{repo}/issues",
-                json={
-                    "title": titulo(fecha, coincidencias),
-                    "body": cuerpo(fecha, coincidencias, con_alias=False),
-                },
-            )
+            r = cliente.post(f"/repos/{repo}/issues", json={"title": titulo_issue, "body": texto})
             r.raise_for_status()
             return str(r.json().get("html_url", ""))
     except httpx.HTTPError as e:

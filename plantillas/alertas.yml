@@ -8,51 +8,61 @@
 # 4. Opcional, para correo: secretos BOLETIN_SMTP_HOST, BOLETIN_SMTP_PORT, BOLETIN_SMTP_USUARIO,
 #    BOLETIN_SMTP_CLAVE y BOLETIN_CORREO_PARA.
 #
-# Hoy no hay ninguna fuente oficial aprobada para descarga automática (docs/terminos.md), así
-# que la corrida manual pide la URL https del boletín. Si el PDF prohíbe extraer texto, la
-# corrida se detiene con el código 3 y te pide revisarlo a mano.
+# Qué hace cada día hábil:
+# - SCJN: busca tus expedientes en las listas oficiales del Pleno subidas en los últimos 7 días.
+# - CDMX: te avisa que salió el Boletín Judicial, con la liga oficial y tu lista para revisar a
+#   mano. No lee el PDF: el tribunal prohíbe extraer su texto (docs/terminos.md).
 #
 # Los avisos sólo llevan número de expediente, órgano, fecha y línea; nunca nombres.
 # El aviso por issue se niega a publicar si el repositorio es público.
+# El archivo de estado (sólo huellas SHA-256) se guarda en la caché de Actions para no repetir
+# avisos de un día para otro.
 
 name: Alertas de boletín
 
 on:
+  schedule:
+    - cron: "30 15 * * 1-5" # 09:30 en la Ciudad de México
   workflow_dispatch:
-    inputs:
-      boletin:
-        description: "URL https del boletín (PDF o texto)"
-        required: true
-      fecha:
-        description: "Fecha del boletín, AAAA-MM-DD (vacío = hoy en la CDMX)"
-        required: false
-  # Cuando haya una fuente con dirección fija, descomenta y define la variable BOLETIN_URL.
-  # schedule:
-  #   - cron: "30 15 * * 1-5" # 09:30 en la Ciudad de México
 
 permissions:
   contents: read
   issues: write
 
+concurrency:
+  group: alertas
+  cancel-in-progress: false
+
 jobs:
   revisar:
     runs-on: ubuntu-latest
+    env:
+      BOLETIN_EXPEDIENTES: ${{ secrets.BOLETIN_EXPEDIENTES }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      BOLETIN_SMTP_HOST: ${{ secrets.BOLETIN_SMTP_HOST }}
+      BOLETIN_SMTP_PORT: ${{ secrets.BOLETIN_SMTP_PORT }}
+      BOLETIN_SMTP_USUARIO: ${{ secrets.BOLETIN_SMTP_USUARIO }}
+      BOLETIN_SMTP_CLAVE: ${{ secrets.BOLETIN_SMTP_CLAVE }}
+      BOLETIN_CORREO_PARA: ${{ secrets.BOLETIN_CORREO_PARA }}
+      ESTADO: .boletin-alertas/estado.json
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
-      - name: Buscar mis expedientes
-        env:
-          BOLETIN_EXPEDIENTES: ${{ secrets.BOLETIN_EXPEDIENTES }}
-          BOLETIN_URL: ${{ inputs.boletin || vars.BOLETIN_URL }}
-          BOLETIN_FECHA: ${{ inputs.fecha }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BOLETIN_SMTP_HOST: ${{ secrets.BOLETIN_SMTP_HOST }}
-          BOLETIN_SMTP_PORT: ${{ secrets.BOLETIN_SMTP_PORT }}
-          BOLETIN_SMTP_USUARIO: ${{ secrets.BOLETIN_SMTP_USUARIO }}
-          BOLETIN_SMTP_CLAVE: ${{ secrets.BOLETIN_SMTP_CLAVE }}
-          BOLETIN_CORREO_PARA: ${{ secrets.BOLETIN_CORREO_PARA }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: .boletin-alertas
+          key: estado-${{ github.run_id }}
+          restore-keys: estado-
+      - name: Avisos
         run: |
-          args=(revisar --boletin "$BOLETIN_URL" --aviso issue)
-          if [ -n "$BOLETIN_SMTP_HOST" ]; then args+=(--aviso correo); fi
-          if [ -n "$BOLETIN_FECHA" ]; then args+=(--fecha "$BOLETIN_FECHA"); fi
-          uv run --frozen boletin-alertas "${args[@]}"
+          avisos=(--aviso issue)
+          if [ -n "$BOLETIN_SMTP_HOST" ]; then avisos+=(--aviso correo); fi
+          codigo=0
+          uv run --frozen boletin-alertas revisar --fuente scjn --estado "$ESTADO" "${avisos[@]}" || codigo=$?
+          uv run --frozen boletin-alertas publicado --fuente cdmx --estado "$ESTADO" "${avisos[@]}" || codigo=$?
+          exit $codigo
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: .boletin-alertas
+          key: estado-${{ github.run_id }}

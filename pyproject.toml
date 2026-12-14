@@ -1,7 +1,7 @@
 [project]
 name = "boletin-alertas"
 version = "0.1.0"
-description = "Alerts when your own case numbers show up in a Mexican court bulletin you provide. Runs on your machine; stores and publishes no third-party data."
+description = "Alerts when your own case numbers show up in Mexican court publications (Supreme Court official lists; Mexico City bulletin release notice). Runs on your machine; stores and publishes no third-party data."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

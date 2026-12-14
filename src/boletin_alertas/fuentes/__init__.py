@@ -1,15 +1,7 @@
 """Conectores a las publicaciones oficiales.
 
-Por ahora no hay ninguno activo. La revisión del 14-12-2026 (``docs/terminos.md``) dejó
-fuera las dos fuentes previstas:
-
-- Boletín Judicial del Poder Judicial de la CDMX: el PDF prohíbe extraer texto y cada
-  página dice "SOLO CONSULTA"; la búsqueda por expediente pide captcha.
-- Listas de acuerdos del Poder Judicial de la Federación: consulta con reCAPTCHA y aviso
-  del Órgano de Administración Judicial contra servicios externos de monitoreo.
-
-Un conector nuevo sólo entra con la revisión de términos aprobada y nunca salta captchas,
-contraseñas ni permisos de documentos.
+Cada fuente pasó por la revisión de términos del 14-12-2026 (``docs/terminos.md``).
+Un conector nunca salta captchas, contraseñas ni permisos de documentos.
 """
 
 from __future__ import annotations
@@ -22,23 +14,38 @@ class FuenteRevisada:
     clave: str
     nombre: str
     semaforo: str
-    activa: bool
+    uso: str  # qué hace boletin-alertas con ella
     motivo: str
 
 
 REVISADAS: tuple[FuenteRevisada, ...] = (
     FuenteRevisada(
+        clave="scjn",
+        nombre="Listas oficiales del Pleno de la Suprema Corte de Justicia de la Nación",
+        semaforo="VERDE",
+        uso="busca tus expedientes (revisar --fuente scjn)",
+        motivo="PDF sin restricciones; los términos permiten copiar con fines informativos",
+    ),
+    FuenteRevisada(
         clave="cdmx",
         nombre="Boletín Judicial del Poder Judicial de la Ciudad de México",
         semaforo="AMARILLO",
-        activa=False,
-        motivo="PDF con permiso de copia apagado y marca 'SOLO CONSULTA'; búsqueda con captcha",
+        uso="sólo avisa que salió el boletín (publicado --fuente cdmx); no lee el PDF",
+        motivo="el PDF prohíbe extraer texto y dice 'SOLO CONSULTA'; búsqueda con captcha",
     ),
     FuenteRevisada(
         clave="pjf",
         nombre="Listas de acuerdos del Poder Judicial de la Federación",
         semaforo="ROJO",
-        activa=False,
+        uso="ninguno",
         motivo="consulta con reCAPTCHA; aviso del OAJ contra servicios externos de monitoreo",
+    ),
+    FuenteRevisada(
+        clave="tfja",
+        nombre="Boletín Jurisdiccional del Tribunal Federal de Justicia Administrativa",
+        semaforo="ROJO",
+        uso="ninguno",
+        motivo="las tres consultas del boletín (jurisdiccional, electrónico, juicio en línea) "
+        "piden reCAPTCHA",
     ),
 )

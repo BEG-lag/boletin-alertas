@@ -58,7 +58,7 @@ def texto_de_pdf(datos: bytes) -> str:
     return "\n".join(partes)
 
 
-def _bajar(url: str) -> tuple[bytes, str]:
+def descargar(url: str) -> tuple[bytes, str]:
     try:
         with (
             httpx.Client(
@@ -84,7 +84,7 @@ def leer_boletin(origen: str) -> str:
     if origen == "-":
         return sys.stdin.read()
     if origen.startswith("https://"):
-        datos, tipo = _bajar(origen)
+        datos, tipo = descargar(origen)
         if datos[:5] == b"%PDF-" or "pdf" in tipo:
             return texto_de_pdf(datos)
         return datos.decode("utf-8", errors="replace")
