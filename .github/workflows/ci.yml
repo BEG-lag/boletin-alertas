@@ -61,7 +61,7 @@ jobs:
           fi
       - name: No em-dash (U+2014)
         run: |
-          if git grep -nIP '\x{2014}' -- . ':!uv.lock'; then
+          if git grep -nI $'\xe2\x80\x94' -- . ':!uv.lock'; then
             echo "::error::Em-dash found; use commas, colons or parentheses."
             exit 1
           fi
