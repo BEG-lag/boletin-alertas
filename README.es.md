@@ -15,6 +15,13 @@
   <img alt="Sin datos de terceros" src="https://img.shields.io/badge/datos_de_terceros-ninguno-7fd8ff?labelColor=0a0c10">
 </p>
 
+<!-- demo:start -->
+<p align="center">
+  <img src="assets/demo.gif" alt="Grabación de terminal: una lista local con dos expedientes de ejemplo (1446/2026 con el alias 'Atracción, cliente A', y 1234/2026 del Juzgado 3o Civil); boletin-alertas busca en la lista oficial del Pleno de la SCJN para la sesión del 8 de diciembre de 2026 y encuentra el 1446/2026, con la liga al PDF oficial y la fecha de consulta; después gh muestra el issue de aviso que abrió la plantilla de Actions en un repositorio privado de prueba, sin nombres de partes ni el alias." width="100%">
+</p>
+<p align="center"><sub>Grabación real hecha con <a href="assets/demo/demo.tape"><code>assets/demo/demo.tape</code></a> (VHS): lista de ejemplo, sin datos de partes. <a href="assets/demo.mp4">Versión MP4</a>.</sub></p>
+<!-- demo:end -->
+
 **boletin-alertas** te avisa cuando uno de **tus** expedientes aparece en una publicación
 judicial. Cada quien la corre en su computadora o en su propio repositorio privado: no hay
 servidor central, y este repositorio publica código, no datos.

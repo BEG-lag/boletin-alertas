@@ -15,6 +15,13 @@
   <img alt="No third-party data" src="https://img.shields.io/badge/third--party_data-none-7fd8ff?labelColor=0a0c10">
 </p>
 
+<!-- demo:start -->
+<p align="center">
+  <img src="assets/demo.gif" alt="Terminal recording: a local list with two example case numbers (1446/2026 with the alias 'Atracción, cliente A', and 1234/2026 for Juzgado 3o Civil); boletin-alertas searches the Supreme Court Plenary official list for the 8 December 2026 session and finds 1446/2026, citing the official PDF link and the date consulted; then gh shows the alert issue that the Actions template opened in a private test repository, with no party names and without the alias." width="100%">
+</p>
+<p align="center"><sub>Real recording made with <a href="assets/demo/demo.tape"><code>assets/demo/demo.tape</code></a> (VHS): example case list, no party data. <a href="assets/demo.mp4">MP4 version</a>.</sub></p>
+<!-- demo:end -->
+
 **boletin-alertas** tells you when one of **your own** case numbers (*número de expediente*)
 shows up in a Mexican court publication. Each user runs it on their own computer or in their own
 private repository: there is no central server, and this repository publishes code, not data.
