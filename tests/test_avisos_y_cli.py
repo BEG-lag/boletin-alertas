@@ -229,6 +229,7 @@ def test_cli_scjn(monkeypatch, tmp_path, capsys, hoy_fijo, paginas_scjn) -> None
     assert "Documento oficial: https://www.scjn.gob.mx/sites/default/files/listas/" in salida
     assert "Consultado el 2026-12-14." in salida
     assert "SCJN, lista oficial con resolutivos 2026-11-26: ninguno" in salida
+    assert "1446/2026 [Atracción] en Pleno de la SCJN" in salida
 
 
 def test_cli_scjn_sin_listas_recientes(monkeypatch, capsys, paginas_scjn) -> None:

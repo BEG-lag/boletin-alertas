@@ -13,7 +13,6 @@ _PALABRAS_ORGANO = (
     "sala",
     "juzgado",
     "tribunal",
-    "ponencia",
     "pleno",
     "centro",
     "unidad de gestion",
@@ -41,6 +40,10 @@ def es_encabezado(linea: str) -> bool:
     s = linea.strip()
     if not 6 <= len(s) <= 140:
         return False
+    # Notas entre paréntesis ("(PONENCIA DE ...)") y líneas con números de expediente
+    # son parte de un asunto, no encabezados de órgano.
+    if s.startswith("(") or re.search(r"\d+\s*/\s*\d{2,4}", s):
+        return False
     letras = [c for c in s if c.isalpha()]
     if len(letras) < 5:
         return False
@@ -57,8 +60,14 @@ def _inicios_de_linea(texto: str) -> list[int]:
     return inicios
 
 
-def buscar(texto: str, lista: list[Expediente]) -> list[Coincidencia]:
-    """Devuelve las apariciones de los expedientes de ``lista`` en ``texto``, en orden."""
+def buscar(
+    texto: str, lista: list[Expediente], *, organo_fijo: str | None = None
+) -> list[Coincidencia]:
+    """Devuelve las apariciones de los expedientes de ``lista`` en ``texto``, en orden.
+
+    Con ``organo_fijo`` (publicaciones de un solo órgano, como las listas del Pleno de la
+    SCJN) no se adivina el encabezado: todas las coincidencias van a ese órgano.
+    """
     if not lista or not texto:
         return []
     inicios = _inicios_de_linea(texto)
@@ -78,7 +87,10 @@ def buscar(texto: str, lista: list[Expediente]) -> list[Coincidencia]:
             continue
         idx_linea = bisect.bisect_right(inicios, inicio) - 1
         pos = bisect.bisect_right(indices_encabezado, idx_linea) - 1
-        organo = encabezados[pos][1] if pos >= 0 else None
+        if organo_fijo is not None:
+            organo = organo_fijo
+        else:
+            organo = encabezados[pos][1] if pos >= 0 else None
         for exp in candidatos:
             if exp.numero.coincide_con(numero) and exp.organo_coincide(organo):
                 resultado.append(Coincidencia(exp, numero, organo, idx_linea + 1))

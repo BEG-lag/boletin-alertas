@@ -164,7 +164,7 @@ def _revisar(args: argparse.Namespace) -> int:
     codigo = SALIDA_OK
     consultado = hoy.isoformat()
     for doc in docs:
-        coincidencias = buscar(doc.texto, lista)
+        coincidencias = buscar(doc.texto, lista, organo_fijo=doc.organo)
         huellas = [
             estado.huella(
                 doc.fuente, doc.fecha, doc.url, str(c.encontrado), c.organo or "", str(c.linea)

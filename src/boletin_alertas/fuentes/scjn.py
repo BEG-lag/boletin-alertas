@@ -20,6 +20,7 @@ from ..lector import texto_de_pdf
 from .base import Descargador, Documento, FuenteNoDisponible, fecha_larga
 
 BASE = "https://www.scjn.gob.mx"
+ORGANO = "Pleno de la SCJN"
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +111,7 @@ def documentos(
                     fecha=e.fecha_sesion.isoformat(),
                     url=e.url,
                     texto=texto_de_pdf(pdf),
+                    organo=ORGANO,
                 )
             )
     return docs

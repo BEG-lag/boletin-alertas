@@ -43,6 +43,7 @@ class Documento:
     fecha: str  # AAAA-MM-DD, la fecha que da la fuente
     url: str
     texto: str
+    organo: str | None = None  # si la publicación es de un solo órgano
 
     @property
     def encabezado(self) -> str:

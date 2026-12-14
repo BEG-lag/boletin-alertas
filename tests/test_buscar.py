@@ -78,3 +78,26 @@ def test_sin_encabezado() -> None:
     (c,) = buscar("Exp. 1/2026", [_exp("1/2026")])
     assert c.organo is None
     assert buscar("Exp. 1/2026", [_exp("1/2026", "Sala Civil")]) == []
+
+
+def test_notas_de_ponencia_no_son_encabezados() -> None:
+    # Regresión: en las listas reales de la SCJN la ponencia va después de cada asunto.
+    assert not es_encabezado("(PONENCIA DE LA SEÑORA MINISTRA PERSONA M1).")
+    assert not es_encabezado("261/2023. (PONENCIA DEL SEÑOR MINISTRO PERSONA M2")
+    texto = "\n".join(
+        [
+            "TRIBUNAL PLENO",
+            "1. 100/2026 AMPARO EN REVISION promovido por Persona Q1.",
+            "(PONENCIA DE LA SEÑORA MINISTRA PERSONA M1).",
+            "2. 200/2026 AMPARO DIRECTO EN REVISION promovido por Persona Q2.",
+        ]
+    )
+    (c,) = buscar(texto, [_exp("200/2026")])
+    assert c.organo == "TRIBUNAL PLENO"
+
+
+def test_organo_fijo() -> None:
+    texto = "JUZGADO 1o. CIVIL\nExp. 5/2026\n"
+    (c,) = buscar(texto, [_exp("5/2026")], organo_fijo="Pleno de la SCJN")
+    assert c.organo == "Pleno de la SCJN"
+    assert buscar(texto, [_exp("5/2026", "Juzgado 1o Civil")], organo_fijo="Pleno de la SCJN") == []
