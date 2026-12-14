@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen ruff format --check .
+
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python-version }}
+      - name: Offline test suite (fictitious, anonymized bulletins; no network)
+        run: uv run --frozen pytest
+      - name: Entry point installs and runs
+        run: |
+          uv run --frozen boletin-alertas --version
+          uv run --frozen boletin-alertas fuentes
+          uv run --frozen boletin-alertas revisar \
+            --boletin tests/fixtures/boletin_ejemplo.txt \
+            --expedientes expedientes.ejemplo.toml --fecha 2026-12-07
+
+  no-data:
+    name: No personal data or em-dashes in the repo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: No bulletins, PDFs or real case lists committed
+        run: |
+          if git ls-files | grep -Ei '\.(pdf|docx?)$|(^|/)expedientes\.toml$'; then
+            echo "::error::Do not commit bulletins, PDFs or real case lists."
+            exit 1
+          fi
+      - name: No em-dash (U+2014)
+        run: |
+          if git grep -nIP '\x{2014}' -- . ':!uv.lock'; then
+            echo "::error::Em-dash found; use commas, colons or parentheses."
+            exit 1
+          fi

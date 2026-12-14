@@ -1,0 +1,14 @@
+# Lista de ejemplo. Tu lista real va en un archivo que NO subes a ningún repo público,
+# o en la variable de entorno BOLETIN_EXPEDIENTES (por ejemplo, un secreto de GitHub).
+
+[[expediente]]
+numero = "1234/2026"
+organo = "Juzgado 3o Civil"
+alias = "Asunto de ejemplo 1"
+
+[[expediente]]
+numero = "2194/2026"
+alias = "Apelación familiar de ejemplo"
+
+[[expediente]]
+numero = "987/26"

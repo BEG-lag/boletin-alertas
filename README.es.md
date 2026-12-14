@@ -1,0 +1,147 @@
+<p align="center">
+  <a href="https://pivotek.mx"><img src="assets/pivotek-logo.svg" alt="PIVOTEK" width="200"></a>
+</p>
+
+<h1 align="center">boletin-alertas</h1>
+
+<p align="center">
+  <a href="README.md">English</a> · <b>Español</b>
+</p>
+
+<p align="center">
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-cfff45?labelColor=0a0c10">
+  <img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-eceee6?labelColor=0a0c10">
+  <img alt="Estado: sin fuentes activas" src="https://img.shields.io/badge/fuentes-ninguna%20activa-ffb648?labelColor=0a0c10">
+</p>
+
+**boletin-alertas** te avisa cuando uno de **tus** números de expediente aparece en un boletín
+judicial o en una lista de acuerdos. Corre en tu computadora o en tu propio repositorio privado:
+no hay servidor central, y el repositorio publica código, no datos.
+
+> **Avisos importantes**
+>
+> - No constituye opinión legal ni asesoría fiscal.
+> - No sustituye la revisión del boletín oficial. Un aviso perdido, un número mal impreso o un
+>   cambio de formato pueden hacer que la herramienta no encuentre un expediente.
+> - La notificación válida es la que hace el tribunal, en los términos de la ley procesal
+>   aplicable; este aviso es sólo un recordatorio.
+
+## Estado: sin fuentes oficiales activas
+
+Antes de escribir código se revisaron los términos de uso, el robots.txt y los avisos de las dos
+fuentes previstas ([docs/terminos.md](docs/terminos.md)):
+
+| Fuente | Semáforo | Por qué no se descarga sola |
+|:--|:--|:--|
+| Boletín Judicial del Poder Judicial de la CDMX | AMARILLO | El PDF diario prohíbe copiar o extraer texto y cada página dice "SOLO CONSULTA"; la búsqueda por expediente pide captcha |
+| Listas de acuerdos del Poder Judicial de la Federación | ROJO | La consulta tiene reCAPTCHA y el Órgano de Administración Judicial no autoriza servicios externos de monitoreo |
+
+Por eso boletin-alertas **no trae conectores** a esas fuentes. Trabaja con un boletín que tú
+aportas (texto o PDF) y **respeta los permisos del PDF**: si el documento prohíbe extraer texto,
+se detiene y te pide revisarlo a mano. Nunca salta captchas, contraseñas ni restricciones.
+
+## Instalación
+
+Requiere [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/BEG-lag/boletin-alertas
+cd boletin-alertas
+uv sync
+```
+
+## Uso
+
+1. Copia la lista de ejemplo y pon tus expedientes. El archivo `expedientes.toml` está en
+   `.gitignore` para que no lo subas por error.
+
+```bash
+cp expedientes.ejemplo.toml expedientes.toml
+```
+
+```toml
+[[expediente]]
+numero = "1234/2026"            # obligatorio; acepta 0123/2026, 123/26, 1234/2026/001
+organo = "Juzgado 3o Civil"      # opcional: sólo cuenta si aparece bajo ese encabezado
+alias = "Arrendamiento Roma"     # opcional: tu etiqueta, sólo en consola y correo
+```
+
+2. Revisa que se lea bien:
+
+```bash
+uv run boletin-alertas validar --expedientes expedientes.toml
+```
+
+3. Busca en un boletín que tengas en texto o en un PDF que permita extraer texto:
+
+```bash
+uv run boletin-alertas revisar --boletin boletin.txt --expedientes expedientes.toml
+```
+
+Opciones de `revisar`:
+
+| Opción | Qué hace |
+|:--|:--|
+| `--boletin` | Ruta a un PDF o texto, `-` para entrada estándar, o una URL `https://` |
+| `--expedientes` | Tu lista TOML; si falta, se lee la variable `BOLETIN_EXPEDIENTES` |
+| `--fecha AAAA-MM-DD` | Fecha del boletín (por omisión, hoy en la Ciudad de México) |
+| `--aviso consola\|correo\|issue` | Dónde avisar; se puede repetir |
+| `--estado archivo.json` | No repite avisos ya enviados; guarda sólo huellas SHA-256 |
+| `--extracto` | Muestra en tu consola las líneas donde aparece cada expediente |
+
+Códigos de salida: `0` terminó (con o sin coincidencias), `2` error de entrada, `3` el PDF prohíbe
+extraer texto o pide contraseña, `4` falló un aviso.
+
+`uv run boletin-alertas fuentes` muestra las fuentes revisadas y su semáforo.
+
+### Cómo se reconocen los números
+
+- Sin ceros a la izquierda: `0450/2025` es `450/2025`.
+- Sin sufijo en tu lista, cuenta cualquier cuaderno o toca: `2194/2026` encuentra
+  `2194/2026/001` y `2194/2026/002`. Con sufijo, sólo ese.
+- Separadores `/` o `-`, con espacios y saltos de línea: `421- 2026- 02`, `2213-2022-00`.
+- El año del boletín debe tener cuatro cifras, para no confundir fechas como `11-12-2026`.
+- El órgano se toma del último encabezado en mayúsculas con palabras como SALA, JUZGADO o
+  TRIBUNAL. Es una heurística: revisa el boletín si el formato cambia.
+
+## Avisos
+
+- **Consola:** lo de siempre.
+- **Correo:** con tu propio servidor SMTP. Variables `BOLETIN_SMTP_HOST`, `BOLETIN_SMTP_PORT`
+  (465 usa SSL; otro puerto usa STARTTLS), `BOLETIN_SMTP_USUARIO`, `BOLETIN_SMTP_CLAVE`,
+  `BOLETIN_CORREO_PARA` y, opcional, `BOLETIN_CORREO_DE`.
+- **Issue:** en `GITHUB_REPOSITORY` con `GITHUB_TOKEN`. **Se niega si el repositorio es público.**
+
+Ningún aviso lleva nombres de las partes ni texto del boletín: sólo número, órgano, fecha y línea.
+
+## GitHub Actions en tu repositorio privado
+
+[plantillas/alertas.yml](plantillas/alertas.yml) es una plantilla para un repositorio **privado**
+tuyo (un fork de un repo público no puede ser privado: usa "Use this template" o impórtalo). La
+lista va como secreto `BOLETIN_EXPEDIENTES`, no en el código. Mientras no haya una fuente
+aprobada, la corrida es manual y pide la URL del boletín.
+
+## Privacidad por diseño
+
+- El repositorio no contiene boletines, listas reales ni nombres. Las pruebas usan boletines
+  inventados y anonimizados (`tests/fixtures/`), y la CI falla si alguien sube un PDF o un
+  `expedientes.toml`.
+- El texto del boletín se queda en memoria; nunca se escribe a disco.
+- El archivo de estado guarda sólo huellas SHA-256.
+- El alias que pones a cada expediente no sale en los issues.
+
+## Desarrollo
+
+```bash
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+```
+
+Para agregar una fuente: primero la revisión de términos en `docs/terminos.md` y la aprobación,
+luego el conector en `src/boletin_alertas/fuentes/` con sus pruebas.
+
+## Autor
+
+Hecho por **Benjamín Esponda García** ([PIVOTEK](https://pivotek.mx)). Código bajo la
+[licencia MIT](LICENSE). No afiliado al Poder Judicial de la Ciudad de México ni al Poder Judicial
+de la Federación.

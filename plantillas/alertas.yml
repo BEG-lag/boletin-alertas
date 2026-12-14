@@ -1,0 +1,58 @@
+# Plantilla de GitHub Actions para TU repositorio PRIVADO.
+#
+# 1. Crea un repositorio privado con el código de boletin-alertas. Un fork de un repo público
+#    no puede ser privado: usa "Use this template" o importa el repositorio.
+# 2. Copia este archivo a .github/workflows/alertas.yml en ese repo privado.
+# 3. Guarda tu lista de expedientes como secreto BOLETIN_EXPEDIENTES (el contenido del TOML).
+#    Así la lista nunca queda en el código, ni siquiera en tu repo privado.
+# 4. Opcional, para correo: secretos BOLETIN_SMTP_HOST, BOLETIN_SMTP_PORT, BOLETIN_SMTP_USUARIO,
+#    BOLETIN_SMTP_CLAVE y BOLETIN_CORREO_PARA.
+#
+# Hoy no hay ninguna fuente oficial aprobada para descarga automática (docs/terminos.md), así
+# que la corrida manual pide la URL https del boletín. Si el PDF prohíbe extraer texto, la
+# corrida se detiene con el código 3 y te pide revisarlo a mano.
+#
+# Los avisos sólo llevan número de expediente, órgano, fecha y línea; nunca nombres.
+# El aviso por issue se niega a publicar si el repositorio es público.
+
+name: Alertas de boletín
+
+on:
+  workflow_dispatch:
+    inputs:
+      boletin:
+        description: "URL https del boletín (PDF o texto)"
+        required: true
+      fecha:
+        description: "Fecha del boletín, AAAA-MM-DD (vacío = hoy en la CDMX)"
+        required: false
+  # Cuando haya una fuente con dirección fija, descomenta y define la variable BOLETIN_URL.
+  # schedule:
+  #   - cron: "30 15 * * 1-5" # 09:30 en la Ciudad de México
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Buscar mis expedientes
+        env:
+          BOLETIN_EXPEDIENTES: ${{ secrets.BOLETIN_EXPEDIENTES }}
+          BOLETIN_URL: ${{ inputs.boletin || vars.BOLETIN_URL }}
+          BOLETIN_FECHA: ${{ inputs.fecha }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BOLETIN_SMTP_HOST: ${{ secrets.BOLETIN_SMTP_HOST }}
+          BOLETIN_SMTP_PORT: ${{ secrets.BOLETIN_SMTP_PORT }}
+          BOLETIN_SMTP_USUARIO: ${{ secrets.BOLETIN_SMTP_USUARIO }}
+          BOLETIN_SMTP_CLAVE: ${{ secrets.BOLETIN_SMTP_CLAVE }}
+          BOLETIN_CORREO_PARA: ${{ secrets.BOLETIN_CORREO_PARA }}
+        run: |
+          args=(revisar --boletin "$BOLETIN_URL" --aviso issue)
+          if [ -n "$BOLETIN_SMTP_HOST" ]; then args+=(--aviso correo); fi
+          if [ -n "$BOLETIN_FECHA" ]; then args+=(--fecha "$BOLETIN_FECHA"); fi
+          uv run --frozen boletin-alertas "${args[@]}"

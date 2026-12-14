@@ -1,0 +1,10 @@
+LISTA DE ACUERDOS DE EJEMPLO. Documento inventado para pruebas; datos ficticios.
+
+JUZGADO PRIMERO DE DISTRITO DE EJEMPLO EN MATERIA ADMINISTRATIVA
+Fecha de publicación: 07/12/2026
+1. Amparo indirecto 345/2026. Quejosa: Persona G1. Se admite la demanda.
+2. Amparo indirecto 346/2026. Quejosa: Persona G2. Se previene.
+3. Incidente de suspensión derivado del amparo indirecto 345/2026. Se concede provisional.
+
+SEGUNDO TRIBUNAL COLEGIADO DE EJEMPLO EN MATERIA CIVIL
+4. Amparo directo 1020/2025. Quejoso: Persona H1. Se turna a ponencia.
